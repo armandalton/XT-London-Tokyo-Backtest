@@ -1,0 +1,48 @@
+
+name: XT London Tokyo Backtest
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  backtest:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+
+    steps:
+      - name: Get repository
+        uses: actions/checkout@v4
+
+      - name: Install Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Restore candle cache
+        uses: actions/cache@v4
+        with:
+          path: data_cache
+          key: xt-data-${{ runner.os }}-${{ github.run_id }}
+          restore-keys: |
+            xt-data-${{ runner.os }}-
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+
+      - name: Run backtest
+        run: python backtest.py
+
+      - name: Upload backtest results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: XT-Backtest-Results
+          path: output/
+          if-no-files-found: warn
+          retention-days: 14
